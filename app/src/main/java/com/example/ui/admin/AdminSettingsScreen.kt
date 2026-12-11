@@ -1,0 +1,605 @@
+package com.example.ui.admin
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.model.PlatformConfig
+import com.example.domain.LibraryReferralManager
+import com.example.domain.UpiQrImageHelper
+import com.example.domain.UpiResponseParser
+import com.example.ui.components.ConfirmActionDialog
+import com.example.ui.components.ErrorBanner
+import com.example.ui.components.PendingConfirmation
+import com.example.ui.components.PrimaryActionButton
+import com.example.ui.components.StatusPill
+import com.example.ui.components.StatusTone
+import com.example.ui.components.StudySpaceCard
+import com.example.ui.components.rememberReliableImagePicker
+import com.example.ui.i18n.LocalAppLanguage
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.IndigoPrimary
+import com.example.ui.theme.StatusError
+
+@Composable
+fun AdminSettingsTab(
+    config: PlatformConfig,
+    nonAdminRecordsCount: Int,
+    busy: Boolean,
+    onSaveConfig: (PlatformConfig) -> Unit,
+    onFreshResetApp: () -> Unit,
+    onOpenLanguagePicker: () -> Unit = {},
+    onSignOut: () -> Unit
+) {
+    val lang = LocalAppLanguage.current
+    val strings = LocalAppStrings.current
+    var upiId by remember(config.upiId) { mutableStateOf(config.upiId) }
+    var payeeName by remember(config.payeeName) { mutableStateOf(config.payeeName) }
+    var instructions by remember(config.paymentInstructions) { mutableStateOf(config.paymentInstructions) }
+    var qrCodeBase64 by remember(config.qrCodeBase64) { mutableStateOf(config.qrCodeBase64) }
+    var showAdvancedOptions by remember { mutableStateOf(false) }
+    var showSupportLegalDialog by remember { mutableStateOf(false) }
+    var qrLoading by remember { mutableStateOf(false) }
+    var qrError by remember { mutableStateOf<String?>(null) }
+    var pendingConfirm by remember { mutableStateOf<PendingConfirmation?>(null) }
+
+    val qrPicker = rememberReliableImagePicker(
+        maxDimensionPx = 760,
+        maxBytes = 180_000,
+        onLoadingChanged = { qrLoading = it },
+        onSuccess = { encoded ->
+            qrCodeBase64 = encoded
+            qrError = null
+        },
+        onError = { err -> qrError = err }
+    )
+
+    val autoGeneratedQrBitmap = remember(upiId, payeeName) {
+        val cleanUpi = upiId.trim()
+        if (cleanUpi.contains("@") && cleanUpi.length >= 5) {
+            val qrContent = UpiResponseParser.buildUpiQrString(
+                upiId = cleanUpi,
+                payeeName = payeeName.trim().ifBlank { "StudySpace" },
+                amountInr = null,
+                note = "StudySpace Subscription"
+            )
+            LibraryReferralManager.generateQrBitmap(qrContent, sizePx = 520)
+        } else null
+    }
+    val uploadedQrBitmap = remember(qrCodeBase64) {
+        UpiQrImageHelper.decodeBase64Bitmap(qrCodeBase64)
+    }
+    val previewQrBitmap = uploadedQrBitmap ?: autoGeneratedQrBitmap
+
+    ConfirmActionDialog(
+        pending = pendingConfirm,
+        busy = busy,
+        onDismiss = { pendingConfirm = null }
+    )
+
+    if (showSupportLegalDialog) {
+        AdminSupportAndLegalEditorDialog(
+            config = config,
+            busy = busy,
+            onDismiss = { showSupportLegalDialog = false },
+            onRequestSave = { updatedConfig ->
+                pendingConfirm = PendingConfirmation(
+                    title = "Update Support WhatsApp & Email?",
+                    message = "Your updated Support WhatsApp number and Legal Email will go live instantly across the app (including Privacy Policy & Terms & Conditions) without needing an app update.",
+                    onConfirm = {
+                        onSaveConfig(updatedConfig)
+                        showSupportLegalDialog = false
+                    }
+                )
+            }
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. Clean & Focused UPI + Live Auto QR Card
+        item(key = "admin_upi_card") {
+            StudySpaceCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = lang.pick("Payment UPI & QR", "पेमेंट UPI और QR", "Payment UPI & QR"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    StatusPill(
+                        text = when {
+                            uploadedQrBitmap != null -> lang.pick("Custom QR", "कस्टम QR", "Custom QR")
+                            autoGeneratedQrBitmap != null -> lang.pick("Auto QR", "ऑटो QR", "Auto QR")
+                            else -> lang.pick("Not Set", "सेट नहीं", "Not Set")
+                        },
+                        tone = if (previewQrBitmap != null) StatusTone.SUCCESS else StatusTone.WARNING
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Centered QR Preview
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (previewQrBitmap != null) Color.White else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        if (previewQrBitmap != null) {
+                            Image(
+                                bitmap = previewQrBitmap.asImageBitmap(),
+                                contentDescription = "Admin UPI QR code",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .size(164.dp)
+                                    .padding(8.dp)
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier.size(140.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.QrCode2,
+                                    contentDescription = "Enter UPI ID for Auto QR",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(48.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (upiId.trim().isNotBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = upiId.trim(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IndigoPrimary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = upiId,
+                    onValueChange = { newUpi ->
+                        upiId = newUpi
+                        if (newUpi.trim() != config.upiId.trim() && qrCodeBase64.isNotBlank()) {
+                            qrCodeBase64 = ""
+                        }
+                    },
+                    label = { Text(lang.pick("Admin UPI ID *", "एडमिन UPI ID *", "Admin UPI ID *")) },
+                    placeholder = { Text("studyspace@upi") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_upi_input"),
+                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedTextField(
+                    value = payeeName,
+                    onValueChange = { payeeName = it },
+                    label = { Text(lang.pick("Payee Name", "प्राप्तकर्ता नाम", "Payee Name")) },
+                    placeholder = { Text("StudySpace") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                PrimaryActionButton(
+                    text = lang.pick("Save UPI", "UPI सेव करें", "Save UPI"),
+                    loading = busy,
+                    testTagName = "admin_save_settings_button",
+                    onClick = {
+                        pendingConfirm = PendingConfirmation(
+                            title = lang.pick("Save UPI Settings?", "UPI सेटिंग्स सेव करें?", "Save UPI Settings?"),
+                            message = lang.pick(
+                                "Update payment UPI to \"${upiId.trim()}\"? Owner QR codes will update automatically.",
+                                "पेमेंट UPI \"${upiId.trim()}\" सेव करें? लाइब्रेरी ओनर्स का QR ऑटोमैटिक अपडेट हो जाएगा।",
+                                "Payment UPI \"${upiId.trim()}\" save karein? Owners ka QR automatic update ho jayega."
+                            ),
+                            onConfirm = {
+                                onSaveConfig(
+                                    config.copy(
+                                        manualPaymentsEnabled = true,
+                                        upiId = upiId.trim(),
+                                        payeeName = payeeName.trim().ifBlank { "StudySpace" },
+                                        paymentInstructions = instructions.trim(),
+                                        qrCodeBase64 = qrCodeBase64
+                                    )
+                                )
+                            }
+                        )
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Optional Advanced Payment Controls (Collapsed by default to keep screen uncluttered)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showAdvancedOptions = !showAdvancedOptions }
+                        .padding(vertical = 8.dp)
+                        .testTag("admin_upi_more_options_toggle"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = lang.pick("More options (Note / Custom QR)", "अन्य विकल्प (नोट / कस्टम QR)", "More options (Note / Custom QR)"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Icon(
+                        imageVector = if (showAdvancedOptions) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (showAdvancedOptions) "Hide options" else "Show options",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                AnimatedVisibility(visible = showAdvancedOptions) {
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = instructions,
+                            onValueChange = { instructions = it },
+                            label = { Text(lang.pick("Payment Note (Optional)", "पेमेंट नोट (वैकल्पिक)", "Payment Note (Optional)")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            minLines = 2
+                        )
+
+                        if (!qrError.isNullOrBlank()) {
+                            ErrorBanner(message = qrError!!)
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { qrPicker.launchGallery() },
+                                enabled = !busy && !qrLoading,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("admin_upload_qr_gallery_button")
+                            ) {
+                                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (qrLoading) "..." else lang.pick("Custom QR", "कस्टम QR", "Custom QR"))
+                            }
+                            OutlinedButton(
+                                onClick = { qrPicker.launchCamera() },
+                                enabled = !busy && !qrLoading,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("admin_upload_qr_camera_button")
+                            ) {
+                                Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(lang.pick("Camera", "कैमरा", "Camera"))
+                            }
+                        }
+
+                        if (uploadedQrBitmap != null) {
+                            TextButton(
+                                onClick = { qrCodeBase64 = "" },
+                                enabled = !busy && !qrLoading,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp), tint = StatusError)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    lang.pick("Switch back to Auto QR", "ऑटो QR पर वापस जाएं", "Switch back to Auto QR"),
+                                    color = StatusError
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Clean Compact Account & Utility Rows
+        item(key = "admin_account_actions_card") {
+            StudySpaceCard {
+                AdminCompactActionRow(
+                    icon = Icons.Rounded.SupportAgent,
+                    iconTint = IndigoPrimary,
+                    title = lang.pick("Support WhatsApp & Email", "सपोर्ट WhatsApp और ईमेल", "Support WhatsApp & Email"),
+                    subtitle = if (config.supportWhatsAppNumber.isNotBlank()) {
+                        "${config.supportWhatsAppNumber} • ${config.supportEmail.ifBlank { "nitinfarkya0248@gmail.com" }}"
+                    } else {
+                        "Set WhatsApp support number & legal email"
+                    },
+                    onClick = { showSupportLegalDialog = true },
+                    testTagName = "admin_support_legal_row"
+                )
+                HorizontalDivider()
+                AdminCompactActionRow(
+                    icon = Icons.Rounded.Translate,
+                    iconTint = IndigoPrimary,
+                    title = lang.pick("App Language", "ऐप की भाषा", "App Language"),
+                    subtitle = lang.pick("English", "हिन्दी", "Hinglish"),
+                    onClick = onOpenLanguagePicker,
+                    testTagName = "admin_language_row"
+                )
+                HorizontalDivider()
+                AdminCompactActionRow(
+                    icon = Icons.Rounded.DeleteForever,
+                    iconTint = StatusError,
+                    title = lang.pick("Fresh Reset App", "ऐप डेटा रीसेट करें", "Fresh Reset App"),
+                    subtitle = if (nonAdminRecordsCount == 0) {
+                        lang.pick("Clean (0 records)", "साफ़ (0 रिकॉर्ड)", "Clean (0 records)")
+                    } else {
+                        lang.pick("$nonAdminRecordsCount records", "$nonAdminRecordsCount रिकॉर्ड", "$nonAdminRecordsCount records")
+                    },
+                    titleColor = StatusError,
+                    enabled = !busy,
+                    onClick = {
+                        pendingConfirm = PendingConfirmation(
+                            title = "Fresh Reset StudySpace?",
+                            message = "This permanently deletes ALL Students, Library Owners, Libraries, Plans, Subscriptions, Admissions, Payments, and Alerts. Only Admin stays.",
+                            isDestructive = true,
+                            onConfirm = onFreshResetApp
+                        )
+                    },
+                    testTagName = "admin_fresh_reset_button"
+                )
+                HorizontalDivider()
+                AdminCompactActionRow(
+                    icon = Icons.Rounded.Logout,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = strings.signOut,
+                    subtitle = lang.pick("Admin account", "एडमिन अकाउंट", "Admin account"),
+                    onClick = {
+                        pendingConfirm = PendingConfirmation(
+                            title = "Sign Out Admin?",
+                            message = "Are you sure you want to sign out from Admin Panel?",
+                            onConfirm = onSignOut
+                        )
+                    },
+                    testTagName = "admin_sign_out_button"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminCompactActionRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    testTagName: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp)
+            .testTag(testTagName),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = titleColor
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun AdminSupportAndLegalEditorDialog(
+    config: PlatformConfig,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onRequestSave: (PlatformConfig) -> Unit
+) {
+    var supportWhatsApp by remember(config.supportWhatsAppNumber) { mutableStateOf(config.supportWhatsAppNumber) }
+    var supportEmail by remember(config.supportEmail) {
+        mutableStateOf(config.supportEmail.ifBlank { "nitinfarkya0248@gmail.com" })
+    }
+    val effectivePrivacyUrl = config.privacyPolicyUrl.trim()
+        .ifBlank { com.example.ui.auth.StudySpaceLegalContent.DEFAULT_PRIVACY_POLICY_URL }
+    val effectiveTermsUrl = config.termsUrl.trim()
+        .ifBlank { com.example.ui.auth.StudySpaceLegalContent.DEFAULT_TERMS_URL }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Support WhatsApp & Legal Email",
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Update your WhatsApp Support number or Contact Email live anytime — no app update required.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = supportWhatsApp,
+                    onValueChange = { supportWhatsApp = it.filter { ch -> ch.isDigit() || ch == '+' }.take(20) },
+                    label = { Text("Admin Support WhatsApp Number") },
+                    placeholder = { Text("e.g., 919876543210") },
+                    supportingText = { Text("Used when Library Owners tap 'WhatsApp StudySpace Admin'") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_support_whatsapp_input")
+                )
+                OutlinedTextField(
+                    value = supportEmail,
+                    onValueChange = { supportEmail = it.trim().take(120) },
+                    label = { Text("Official Email (Shown in PP & T&C)") },
+                    placeholder = { Text("nitinfarkya0248@gmail.com") },
+                    supportingText = { Text("Automatically syncs inside Privacy Policy & Terms & Conditions") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_support_email_input")
+                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = com.example.ui.theme.StatusSuccess.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, com.example.ui.theme.StatusSuccess.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Privacy Policy & Terms Pre-Configured ✓",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = com.example.ui.theme.StatusSuccess
+                        )
+                        Text(
+                            text = "Privacy Policy: $effectivePrivacyUrl",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Terms & Conditions: $effectiveTermsUrl",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onRequestSave(
+                        config.copy(
+                            supportWhatsAppNumber = supportWhatsApp.trim(),
+                            supportEmail = supportEmail.trim().ifBlank { "nitinfarkya0248@gmail.com" },
+                            privacyPolicyUrl = effectivePrivacyUrl,
+                            termsUrl = effectiveTermsUrl
+                        )
+                    )
+                },
+                enabled = !busy,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.testTag("admin_save_support_legal_button")
+            ) {
+                Text("Save Live")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}

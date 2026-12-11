@@ -1,0 +1,497 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted platform administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "fullName", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Role-based user account for Student, Library Owner, or Admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "role": { "type": "string", "enum": ["STUDENT", "OWNER", "ADMIN"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "PENDING_APPROVAL", "REJECTED", "SUSPENDED", "REMOVED"] },
+        "fullName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER", ""] },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "usedReferralCode": { "type": "string" },
+        "firstEligiblePaymentCompleted": { "type": "boolean" },
+        "fcmToken": { "type": "string" },
+        "walletPoints": { "type": "integer" },
+        "walletLibraryId": { "type": "string" },
+        "walletLibraryName": { "type": "string" },
+        "totalReferralPointsEarned": { "type": "integer" },
+        "referredByLibraryId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "role", "accountStatus", "fullName", "mobileNumber", "email", "state", "district", "city", "pincode", "referralCode", "usedReferralCode", "firstEligiblePaymentCompleted", "createdAt", "updatedAt"]
+    },
+    "Library": {
+      "title": "Library",
+      "description": "Study library or reading room listed on StudySpace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "description": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "completeAddress": { "type": "string" },
+        "contactNumber": { "type": "string" },
+        "openingTime": { "type": "string" },
+        "closingTime": { "type": "string" },
+        "totalSeats": { "type": "integer" },
+        "availableSeats": { "type": "integer" },
+        "facilities": { "type": "array" },
+        "monthlyFee": { "type": "integer" },
+        "hourlyFee": { "type": "integer" },
+        "coverPhotoBase64": { "type": "string" },
+        "galleryPhotosBase64": { "type": "array" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "REJECTED", "SUSPENDED", "REMOVED"] },
+        "active": { "type": "boolean" },
+        "averageRating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "referralProgramEnabled": { "type": "boolean" },
+        "referralRewardOffer": { "type": "string" },
+        "referralRewardAmountInr": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["ownerId", "ownerName", "libraryName", "description", "state", "district", "city", "pincode", "completeAddress", "contactNumber", "openingTime", "closingTime", "totalSeats", "availableSeats", "facilities", "monthlyFee", "hourlyFee", "coverPhotoBase64", "galleryPhotosBase64", "approvalStatus", "active", "averageRating", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "LibrarySeatSlot": {
+      "title": "LibrarySeatSlot",
+      "description": "Privacy-safe visual seat occupancy record under libraries/{libraryId}/seatSlots/{seatId}.",
+      "type": "object",
+      "properties": {
+        "libraryId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "seatNumber": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER"] },
+        "studentId": { "type": "string" },
+        "admissionId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["libraryId", "ownerId", "seatNumber", "gender", "studentId", "admissionId", "updatedAt"]
+    },
+    "LibraryPlan": {
+      "title": "LibraryPlan",
+      "description": "Fee plan configured by a library owner.",
+      "type": "object",
+      "properties": {
+        "libraryId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "planName": { "type": "string" },
+        "durationType": { "type": "string", "enum": ["PER_HOUR", "DAILY", "MONTHLY", "THREE_MONTHS", "SIX_MONTHS", "TWELVE_MONTHS"] },
+        "durationDays": { "type": "integer" },
+        "originalPrice": { "type": "integer" },
+        "discountAmount": { "type": "integer" },
+        "finalPrice": { "type": "integer" },
+        "description": { "type": "string" },
+        "available": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["libraryId", "ownerId", "planName", "durationType", "durationDays", "originalPrice", "discountAmount", "finalPrice", "description", "available", "createdAt", "updatedAt"]
+    },
+    "OwnerBankDetails": {
+      "title": "OwnerBankDetails",
+      "description": "Private payout bank account details for a library owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "upiId": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "VERIFIED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["ownerId", "accountHolderName", "bankName", "accountNumber", "ifscCode", "upiId", "verificationStatus", "adminNote", "createdAt", "updatedAt"]
+    },
+    "Admission": {
+      "title": "Admission",
+      "description": "Student library admission request and lifecycle record.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentMobile": { "type": "string" },
+        "studentGender": { "type": "string" },
+        "seatNumber": { "type": "integer" },
+        "libraryId": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "planDurationType": { "type": "string" },
+        "planDurationDays": { "type": "integer" },
+        "originalFee": { "type": "integer" },
+        "planDiscount": { "type": "integer" },
+        "referralCodeApplied": { "type": "string" },
+        "referrerUserId": { "type": "string" },
+        "referredByStudentName": { "type": "string" },
+        "ownerReferralRewardStatus": { "type": "string" },
+        "referralPointsAwarded": { "type": "integer" },
+        "referralPointsCredited": { "type": "boolean" },
+        "paidViaWalletPoints": { "type": "integer" },
+        "referralDiscount": { "type": "integer" },
+        "finalPayableAmount": { "type": "integer" },
+        "utrNumber": { "type": "string" },
+        "paymentScreenshotBase64": { "type": "string" },
+        "paymentDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "APPROVED", "REJECTED", "ACTIVE", "EXPIRED", "CANCELLED"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "nextFeeDueDate": { "type": "string", "format": "date-time" },
+        "adminNote": { "type": "string" },
+        "paymentProcessed": { "type": "boolean" },
+        "accountingMonth": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["studentId", "studentName", "studentMobile", "libraryId", "libraryName", "ownerId", "planId", "planName", "planDurationType", "planDurationDays", "originalFee", "planDiscount", "referralCodeApplied", "referrerUserId", "referralDiscount", "finalPayableAmount", "utrNumber", "paymentScreenshotBase64", "status", "adminNote", "paymentProcessed", "accountingMonth", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Immutable Admin-approved admission payment and commission breakdown.",
+      "type": "object",
+      "properties": {
+        "admissionId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "planName": { "type": "string" },
+        "grossFee": { "type": "integer" },
+        "studentDiscount": { "type": "integer" },
+        "actualCollected": { "type": "integer" },
+        "commissionPercent": { "type": "integer" },
+        "platformCommission": { "type": "integer" },
+        "ownerPayable": { "type": "integer" },
+        "referralCashbackLiability": { "type": "integer" },
+        "utrNumber": { "type": "string" },
+        "paymentProvider": { "type": "string", "enum": ["MANUAL_QR", "RAZORPAY", "UPI_AUTO"] },
+        "accountingMonth": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "verifiedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["admissionId", "studentId", "studentName", "libraryId", "libraryName", "ownerId", "planName", "grossFee", "studentDiscount", "actualCollected", "commissionPercent", "platformCommission", "ownerPayable", "referralCashbackLiability", "utrNumber", "paymentProvider", "accountingMonth", "adminNote", "verifiedByAdminId", "createdAt"]
+    },
+    "OwnerMonthlyLedger": {
+      "title": "OwnerMonthlyLedger",
+      "description": "Separate monthly financial ledger per library owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "accountingMonth": { "type": "string" },
+        "totalAdmissions": { "type": "integer" },
+        "grossFees": { "type": "integer" },
+        "studentDiscounts": { "type": "integer" },
+        "actualCollection": { "type": "integer" },
+        "platformCommission": { "type": "integer" },
+        "netOwnerEarnings": { "type": "integer" },
+        "carryForwardIn": { "type": "integer" },
+        "alreadyPaidAmount": { "type": "integer" },
+        "remainingPayout": { "type": "integer" },
+        "settlementStatus": { "type": "string", "enum": ["OPEN", "PARTIALLY_PAID", "PAID"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["ownerId", "ownerName", "libraryId", "libraryName", "accountingMonth", "totalAdmissions", "grossFees", "studentDiscounts", "actualCollection", "platformCommission", "netOwnerEarnings", "carryForwardIn", "alreadyPaidAmount", "remainingPayout", "settlementStatus", "createdAt", "updatedAt"]
+    },
+    "OwnerPayout": {
+      "title": "OwnerPayout",
+      "description": "Permanent record of an Admin settlement transfer to a library owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "ledgerId": { "type": "string" },
+        "accountingMonth": { "type": "string" },
+        "payoutAmount": { "type": "integer" },
+        "transactionId": { "type": "string" },
+        "payoutDate": { "type": "string", "format": "date-time" },
+        "internalNote": { "type": "string" },
+        "partialPayout": { "type": "boolean" },
+        "paidByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["ownerId", "ownerName", "libraryName", "ledgerId", "accountingMonth", "payoutAmount", "transactionId", "payoutDate", "internalNote", "partialPayout", "paidByAdminId", "createdAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Unique student referral code lookup registry.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "ownerUserId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["code", "ownerUserId", "ownerName", "active", "createdAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Admin-credited referral cashback record keyed by admissionId.",
+      "type": "object",
+      "properties": {
+        "admissionId": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referrerUserId": { "type": "string" },
+        "referrerName": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredUserName": { "type": "string" },
+        "studentDiscountAmount": { "type": "integer" },
+        "cashbackAmount": { "type": "integer" },
+        "cashbackStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "PAID", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "payoutTransactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["admissionId", "referralCode", "referrerUserId", "referrerName", "referredUserId", "referredUserName", "studentDiscountAmount", "cashbackAmount", "cashbackStatus", "adminNote", "payoutTransactionId", "createdAt", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Admin-managed QR payment, commission, and referral settings.",
+      "type": "object",
+      "properties": {
+        "manualPaymentsEnabled": { "type": "boolean" },
+        "upiId": { "type": "string" },
+        "payeeName": { "type": "string" },
+        "paymentInstructions": { "type": "string" },
+        "qrCodeBase64": { "type": "string" },
+        "commissionPercent": { "type": "integer" },
+        "referralSystemEnabled": { "type": "boolean" },
+        "referralDiscountAmount": { "type": "integer" },
+        "referralCashbackAmount": { "type": "integer" },
+        "supportWhatsAppNumber": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "privacyPolicyText": { "type": "string" },
+        "termsText": { "type": "string" },
+        "privacyPolicyUrl": { "type": "string" },
+        "termsUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["manualPaymentsEnabled", "upiId", "payeeName", "paymentInstructions", "qrCodeBase64", "commissionPercent", "referralSystemEnabled", "referralDiscountAmount", "referralCashbackAmount", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification entry scoped to a user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string" },
+        "read": { "type": "boolean" },
+        "relatedEntityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "message", "category", "read", "relatedEntityId", "createdAt"]
+    },
+    "AdminAlert": {
+      "title": "AdminAlert",
+      "description": "Inbound admin alert created when a student submits payment proof or an owner registers.",
+      "type": "object",
+      "properties": {
+        "senderUserId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string" },
+        "relatedEntityId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["senderUserId", "title", "message", "category", "relatedEntityId", "read", "createdAt"]
+    },
+    "OwnerSubscription": {
+      "title": "OwnerSubscription",
+      "description": "Library Owner software subscription status including 1st-month free trial, Monthly (499), or Yearly (299/mo).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "planType": { "type": "string", "enum": ["FREE_TRIAL", "MONTHLY_499", "YEARLY_299"] },
+        "status": { "type": "string", "enum": ["TRIAL_ACTIVE", "ACTIVE", "PENDING_APPROVAL", "EXPIRED", "REJECTED"] },
+        "trialStartDate": { "type": "string", "format": "date-time" },
+        "trialEndDate": { "type": "string", "format": "date-time" },
+        "subscriptionStartDate": { "type": "string", "format": "date-time" },
+        "subscriptionEndDate": { "type": "string", "format": "date-time" },
+        "lastPaymentId": { "type": "string" },
+        "lastAmountPaid": { "type": "integer" },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "libraryId", "libraryName", "planType", "status", "lastPaymentId", "lastAmountPaid", "adminNote", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPayment": {
+      "title": "SubscriptionPayment",
+      "description": "Online UPI subscription payment request submitted by a Library Owner to Admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "libraryName": { "type": "string" },
+        "planType": { "type": "string", "enum": ["MONTHLY_499", "YEARLY_299"] },
+        "amount": { "type": "integer" },
+        "durationDays": { "type": "integer" },
+        "utrNumber": { "type": "string" },
+        "paymentScreenshotBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "verifiedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "libraryId", "libraryName", "planType", "amount", "durationDays", "utrNumber", "paymentScreenshotBase64", "status", "adminNote", "verifiedByAdminId", "createdAt", "updatedAt"]
+    },
+    "StudentStudyGoal": {
+      "title": "StudentStudyGoal",
+      "description": "Student exam preparation target, subject selection, daily study goal, and quiz progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetExam": { "type": "string" },
+        "selectedSubject": { "type": "string" },
+        "language": { "type": "string" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "dailyQuizTarget": { "type": "integer" },
+        "todayDateKey": { "type": "string" },
+        "todayStudiedMinutes": { "type": "integer" },
+        "todayQuizzesCompleted": { "type": "integer" },
+        "todayCorrectAnswers": { "type": "integer" },
+        "totalQuizzesAttempted": { "type": "integer" },
+        "totalCorrectAnswers": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetExam", "selectedSubject", "language", "dailyGoalMinutes", "dailyQuizTarget", "todayDateKey", "todayStudiedMinutes", "todayQuizzesCompleted", "todayCorrectAnswers", "totalQuizzesAttempted", "totalCorrectAnswers", "updatedAt"]
+    },
+    "LibraryExpense": {
+      "title": "LibraryExpense",
+      "description": "Monthly operating expense tracked by a library owner (rent, cleaning, water, internet, electricity, staff, maintenance, other).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "expenseMonth": { "type": "string" },
+        "category": { "type": "string", "enum": ["RENT", "CLEANING", "WATER", "INTERNET", "ELECTRICITY", "STAFF", "MAINTENANCE", "OTHER"] },
+        "title": { "type": "string" },
+        "amount": { "type": "integer" },
+        "note": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "libraryId", "expenseMonth", "category", "title", "amount", "note", "recurring", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Trusted admin users registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles for students, owners, and admins."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user in-app notifications."
+    },
+    "/users/{userId}/studyGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/StudentStudyGoal" },
+      "description": "Student exam preparation goal and daily quiz/study progress."
+    },
+    "/users/{userId}/libraryExpenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/LibraryExpense" },
+      "description": "Private monthly library operating expenses for net profit calculation."
+    },
+    "/libraries/{libraryId}": {
+      "schema": { "$ref": "#/entities/Library" },
+      "description": "Registered study libraries."
+    },
+    "/libraries/{libraryId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/LibraryPlan" },
+      "description": "Fee plans under each library."
+    },
+    "/ownerBankDetails/{ownerId}": {
+      "schema": { "$ref": "#/entities/OwnerBankDetails" },
+      "description": "Private owner bank account details."
+    },
+    "/ownerSubscriptions/{ownerId}": {
+      "schema": { "$ref": "#/entities/OwnerSubscription" },
+      "description": "Library Owner free trial and paid subscription status."
+    },
+    "/subscriptionPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPayment" },
+      "description": "Library Owner online UPI subscription payments for Admin approval."
+    },
+    "/admissions/{admissionId}": {
+      "schema": { "$ref": "#/entities/Admission" },
+      "description": "Student admission requests, owner-added walk-in students, and active enrollments."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Immutable Admin-approved payment records."
+    },
+    "/ownerLedgers/{ledgerId}": {
+      "schema": { "$ref": "#/entities/OwnerMonthlyLedger" },
+      "description": "Monthly owner financial ledgers."
+    },
+    "/ownerPayouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/OwnerPayout" },
+      "description": "Permanent owner settlement payout records."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Unique student referral code lookup registry."
+    },
+    "/referrals/{admissionId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral discount and cashback ledger keyed by admissionId."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Platform-wide Admin UPI/QR subscription payment settings."
+    },
+    "/adminAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AdminAlert" },
+      "description": "Admin operational alert inbox."
+    }
+  }
+}

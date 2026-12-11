@@ -1,0 +1,6 @@
+{
+  "name": "StudySpace",
+  "description": "Library discovery, admission management, manual QR payment verification, commission accounting, and referral platform for students, library owners, and admins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
